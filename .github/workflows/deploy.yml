@@ -1,22 +1,87 @@
 name: Deploy gorillac.net
 
+# gorillac.net moved off the qaserver LXC to Cloud Run on 2026-09-13. The
+# previous version of this workflow shipped a tarball to 192.168.0.84 over a
+# forced-command SSH key via the self-hosted ci-runner; that path is retired.
+#
+# Auth is Workload Identity Federation — no service-account key exists. GitHub
+# mints a short-lived OIDC token proving which repo the job runs in, and GCP
+# exchanges it for a ~1h access token. The provider is scoped to THIS repo
+# (assertion.repository == "guru2linux/gorillac-site"), so no other repo can
+# assume the deploy identity.
+
 on:
   push:
     branches: [main]
+    paths:
+      - "website/**"
+      - "Dockerfile"
+      - "nginx.conf"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
+
+env:
+  GCP_PROJECT: gorillac-www
+  REGION: us-east1
+  SERVICE: gorillac-site
+  IMAGE: us-east1-docker.pkg.dev/gorillac-www/apps/gorillac-site
+  WIF_PROVIDER: projects/257818550625/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+  DEPLOY_SA: gorillac-site-deploy@gorillac-www.iam.gserviceaccount.com
 
 jobs:
   deploy:
-    # REM-003: runs on the isolated ci-runner CT, not on the production box.
-    # Reaches qaserver only via a forced-command SSH key (ci-deploy.sh).
-    runs-on: [self-hosted, ci-runner]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # required for WIF; without it auth fails with a confusing 403
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ship website to qaserver via restricted deploy channel
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # Built by Cloud Build rather than docker-in-Actions: the image is pushed
+      # straight into Artifact Registry without the runner needing registry
+      # credentials, and it keeps the build in the same project as the service.
+      - name: Build and push image
         run: |
-          tar czf - website \
-            | ssh -i ~/.ssh/ci_deploy_ed25519 \
-                  -o BatchMode=yes -o StrictHostKeyChecking=yes \
-                  -o ConnectTimeout=15 \
-                  deploy@192.168.0.84 deploy-gorillac
+          gcloud builds submit \
+            --tag "${IMAGE}:${GITHUB_SHA}" \
+            --project="${GCP_PROJECT}" \
+            --region="${REGION}"
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "${SERVICE}" \
+            --image="${IMAGE}:${GITHUB_SHA}" \
+            --project="${GCP_PROJECT}" \
+            --region="${REGION}" \
+            --platform=managed \
+            --port=8080 \
+            --cpu=1 --memory=256Mi \
+            --min-instances=0 --max-instances=3 \
+            --quiet
+
+      # The tunnel sends the run.app hostname as Host, so verify against the
+      # service URL directly — hitting gorillac.net would also pass if the
+      # tunnel were still pointing somewhere else entirely.
+      - name: Verify the new revision serves
+        run: |
+          URL=$(gcloud run services describe "${SERVICE}" \
+                  --project="${GCP_PROJECT}" --region="${REGION}" \
+                  --format='value(status.url)')
+          echo "Service URL: $URL"
+          for i in 1 2 3 4 5; do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL/")
+            echo "  attempt $i: HTTP $CODE"
+            [ "$CODE" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::error::new revision did not return 200"
+          exit 1
