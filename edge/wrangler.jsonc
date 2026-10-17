@@ -1,0 +1,12 @@
+// Deploy: `npx wrangler@4 deploy` from this directory.
+{
+  "name": "gorillac-edge",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "gorillac.net/*", "zone_name": "gorillac.net" },
+    { "pattern": "www.gorillac.net/*", "zone_name": "gorillac.net" }
+  ],
+  "observability": { "enabled": true }
+}
