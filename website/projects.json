@@ -97,11 +97,11 @@
       "link": ""
     },
     {
-      "title": "Self-Hosted Portfolio Site — Private Infrastructure & CI/CD (gorillac.net)",
-      "description": "Designed, built, and operate this site end to end. Originally deployed on GCP with all infrastructure defined as code in Terraform — a versioned GCS bucket behind a Cloud CDN backend bucket, a reserved global static IP, path-based URL map routing, a Google-managed SSL certificate covering the apex and www, and global forwarding rules with automatic HTTP-to-HTTPS redirect — then deliberately migrated off managed cloud onto self-hosted infrastructure to cut recurring spend and keep the stack under direct control. It now runs from a Proxmox host, served by nginx and exposed to the internet through a Cloudflare Tunnel with no inbound ports opened at the network edge. Deployment is automated: a push to main triggers a GitHub Actions workflow that runs on a self-hosted runner inside the network and rsyncs the site into place.",
+      "title": "Portfolio Site — Cloud Run, Edge Routing & Keyless CI/CD (gorillac.net)",
+      "description": "Designed, built, and operate this site end to end. It runs as an nginx container on Cloud Run, with a Cloudflare Worker at the edge routing the domain to the service. A push to main triggers a GitHub Actions workflow that authenticates through Workload Identity Federation scoped to this one repository, builds the image with Cloud Build, deploys a new revision, and verifies that the service responds. This is the site's third architecture: it began on a Terraform-defined GCS and Cloud CDN stack, moved to a self-hosted Proxmox server behind a Cloudflare Tunnel to cut spend, then moved to Cloud Run to separate the public site from a staging server. The Worker later replaced the tunnel after a connector outage took the site offline.",
       "role": "Sole Architect & Engineer",
-      "tools": ["Proxmox", "Cloudflare Tunnel", "nginx", "GitHub Actions", "Self-Hosted Runners", "Terraform", "GCP", "Cloud CDN", "Zero Trust Networking", "Linux", "systemd"],
-      "outcome": "Zero-trust ingress with no ports exposed at the perimeter, git-push-to-live deployment, and recurring hosting cost reduced to effectively nothing — while retaining the Terraform work that proved out the managed-cloud path.",
+      "tools": ["Cloud Run", "Cloud Build", "Artifact Registry", "Docker", "nginx", "Cloudflare Workers", "GitHub Actions", "Workload Identity Federation", "Terraform", "GCP", "Proxmox", "Cloudflare Tunnel"],
+      "outcome": "Git-push-to-live deployment with no stored cloud keys, a service that scales to zero when idle, and no dependency on a home network or a single server to stay online.",
       "link": ""
     },
     {
