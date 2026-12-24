@@ -10,10 +10,34 @@
     },
     {
       "title": "Cloud Posture Hardening & Security Platform Engineering",
-      "description": "Ongoing GCP and security-platform hardening for an enterprise environment, working toward a CIS-aligned baseline. Ran a posture sweep surfacing concrete exposures — over-broad administrative access, never-expiring service-account keys, owner privilege granted via group, and data-access logging disabled — each backed by a runnable command producing live evidence rather than a scanner assertion. Applied least-privilege trimming to a third-party integration's custom role, but only after tracing which permissions actually backed a live product feature: an earlier review had recommended a deeper cut that would have silently disabled log-source monitoring. Built a read-only MCP server exposing the verified evidence commands as typed tools running keyless off operator identity, so posture and ingestion checks run themselves. Also produced a pre-deployment validation kit for new ARM64 AI compute hardware — runbook, Terraform for an arm64 stand-in to prove agent compatibility before the hardware landed, and an Ansible hardening role covering SSH, auditd, firewall, sysctl, accounts, time sync, and updates.",
+      "description": "Ongoing GCP and security-platform hardening for an enterprise environment, working toward a CIS-aligned baseline. Ran a posture review across identity, credential hygiene, and audit logging, with each finding backed by a runnable command producing live evidence rather than a scanner assertion. Applied least-privilege trimming to a third-party integration's custom role, but only after tracing which permissions actually backed a live product feature: an earlier review had recommended a deeper cut that would have silently disabled log-source monitoring. Built a read-only MCP server exposing the verified evidence commands as typed tools running keyless off operator identity, so posture and ingestion checks run themselves. Also produced a pre-deployment validation kit for new ARM64 AI compute hardware — runbook, Terraform for an arm64 stand-in to prove agent compatibility before the hardware landed, and an Ansible hardening role covering SSH, auditd, firewall, sysctl, accounts, time sync, and updates.",
       "role": "Cloud Security Engineer — Enterprise",
       "tools": ["GCP", "IAM", "CIS Benchmarks", "Terraform", "Ansible", "SentinelOne", "auditd", "Cloud Audit Logs", "Python", "Model Context Protocol (MCP)", "Linux Hardening"],
-      "outcome": "Reduced the blast radius of a static, never-expiring vendor credential that could read the entire SIEM's telemetry, without interrupting the vendor's health reporting. Root-caused an apparent EDR licensing overage to a decommission-window misconfiguration that retained agents for ephemeral nodes long after they died — resolved as a policy change at zero cost rather than the seat purchase it was being scoped as, bringing the fleet back under its existing entitlement.",
+      "outcome": "Tightened third-party access to least privilege without interrupting the integration's health reporting. Root-caused an apparent EDR licensing overage to a decommission-window misconfiguration that retained agents for ephemeral nodes long after they died — resolved as a policy change at zero cost rather than the seat purchase it was being scoped as, bringing the fleet back under its existing entitlement.",
+      "link": ""
+    },
+    {
+      "title": "Kubernetes Runtime Security & Coverage Assurance",
+      "description": "Built an automated check that compares every Kubernetes cluster's nodes against the EDR console and fails the pipeline when a node is unprotected, replacing assumed coverage with a repeatable measurement. Root-caused a missing admission controller to an unset chart default combined with a vendor chart bug, and wrote the fix. Measured 90 days of detections to size the operational impact of moving from detect to prevent mode before any policy change.",
+      "role": "Cloud Security Engineer — Enterprise",
+      "tools": ["Kubernetes", "AKS", "SentinelOne", "Helm", "GitHub Actions", "Python", "EDR"],
+      "outcome": "Exposed a production cluster with no endpoint protection, which has since been covered. Coverage gaps now fail a pipeline check instead of waiting to be noticed.",
+      "link": ""
+    },
+    {
+      "title": "Detection-as-Code & SOC Automation",
+      "description": "Added CI compile checks for SIEM detection rules so broken logic is caught before deployment. Assigned severities to about 44 imported rules that had none, and built a SOAR playbook that carries each detection's severity through to case priority. Traced a recurring false-alert problem to a parser change that had stopped populating a field the rules relied on, and corrected the affected live rules.",
+      "role": "Detection Engineer — Enterprise SOC",
+      "tools": ["Google SecOps (Chronicle)", "YARA-L 2.0", "SOAR", "GitHub Actions", "CI/CD", "Python"],
+      "outcome": "Cut 151 false alerts to zero while keeping every genuine one, and gave analysts a case queue ordered by detection severity instead of a flat list.",
+      "link": ""
+    },
+    {
+      "title": "Rapid Exposure Assessment & Vulnerability Response",
+      "description": "Turned critical vendor advisories into same-day, per-device exposure lists using EDR and SIEM telemetry, cross-checking the inventory by independent methods. Looked beyond open ports to how devices are actually reached, and documented the queries, controls, and pitfalls so the assessment can be repeated by the team.",
+      "role": "Security Engineer — Enterprise",
+      "tools": ["SentinelOne", "Google SecOps (Chronicle)", "UDM", "Rapid7 InsightVM", "Vulnerability Management", "Risk Prioritization"],
+      "outcome": "Found a vendor relay path that a firewall review would have missed, and helped coordinate a risk-tiered response across five teams.",
       "link": ""
     },
     {
