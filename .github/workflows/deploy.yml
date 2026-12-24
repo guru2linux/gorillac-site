@@ -46,15 +46,14 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@v2
 
-      # Built by Cloud Build rather than docker-in-Actions: the image is pushed
-      # straight into Artifact Registry without the runner needing registry
-      # credentials, and it keeps the build in the same project as the service.
+      # Built on the runner, not with `gcloud builds submit`: that needs bucket
+      # and service-usage permissions the deploy account doesn't have, and every
+      # run failed on it. Pushing needs only its Artifact Registry writer role.
       - name: Build and push image
         run: |
-          gcloud builds submit \
-            --tag "${IMAGE}:${GITHUB_SHA}" \
-            --project="${GCP_PROJECT}" \
-            --region="${REGION}"
+          gcloud auth configure-docker us-east1-docker.pkg.dev --quiet
+          docker build -t "${IMAGE}:${GITHUB_SHA}" .
+          docker push "${IMAGE}:${GITHUB_SHA}"
 
       - name: Deploy to Cloud Run
         run: |
@@ -68,9 +67,8 @@ jobs:
             --min-instances=0 --max-instances=3 \
             --quiet
 
-      # The tunnel sends the run.app hostname as Host, so verify against the
-      # service URL directly — hitting gorillac.net would also pass if the
-      # tunnel were still pointing somewhere else entirely.
+      # Verify against the service URL directly: hitting gorillac.net would
+      # also pass if the Cloudflare Worker were pointing somewhere else.
       - name: Verify the new revision serves
         run: |
           URL=$(gcloud run services describe "${SERVICE}" \

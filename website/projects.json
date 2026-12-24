@@ -98,9 +98,9 @@
     },
     {
       "title": "Portfolio Site — Cloud Run, Edge Routing & Keyless CI/CD (gorillac.net)",
-      "description": "Designed, built, and operate this site end to end. It runs as an nginx container on Cloud Run, with a Cloudflare Worker at the edge routing the domain to the service. A push to main triggers a GitHub Actions workflow that authenticates through Workload Identity Federation scoped to this one repository, builds the image with Cloud Build, deploys a new revision, and verifies that the service responds. This is the site's third architecture: it began on a Terraform-defined GCS and Cloud CDN stack, moved to a self-hosted Proxmox server behind a Cloudflare Tunnel to cut spend, then moved to Cloud Run to separate the public site from a staging server. The Worker later replaced the tunnel after a connector outage took the site offline.",
+      "description": "Designed, built, and operate this site end to end. It runs as an nginx container on Cloud Run, with a Cloudflare Worker at the edge routing the domain to the service. A push to main triggers a GitHub Actions workflow that authenticates through Workload Identity Federation scoped to this one repository, builds the image and pushes it to Artifact Registry, deploys a new revision, and verifies that the service responds. This is the site's third architecture: it began on a Terraform-defined GCS and Cloud CDN stack, moved to a self-hosted Proxmox server behind a Cloudflare Tunnel to cut spend, then moved to Cloud Run to separate the public site from a staging server. The Worker later replaced the tunnel after a connector outage took the site offline.",
       "role": "Sole Architect & Engineer",
-      "tools": ["Cloud Run", "Cloud Build", "Artifact Registry", "Docker", "nginx", "Cloudflare Workers", "GitHub Actions", "Workload Identity Federation", "Terraform", "GCP", "Proxmox", "Cloudflare Tunnel"],
+      "tools": ["Cloud Run", "Artifact Registry", "Docker", "nginx", "Cloudflare Workers", "GitHub Actions", "Workload Identity Federation", "Terraform", "GCP", "Proxmox", "Cloudflare Tunnel"],
       "outcome": "Git-push-to-live deployment with no stored cloud keys, a service that scales to zero when idle, and no dependency on a home network or a single server to stay online.",
       "link": ""
     },

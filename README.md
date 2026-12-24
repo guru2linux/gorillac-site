@@ -3,13 +3,21 @@
 Personal portfolio and resume website for [gorillac.net](https://gorillac.net).
 
 ## Hosting
-This site is hosted locally on a **Proxmox** `qaserver` and exposed to the internet via a **Cloudflare Tunnel**.
-TLS terminates at Cloudflare; nginx on the origin serves the static files from `/opt/gorillac`.
+The site is an nginx container on **Cloud Run** (`gorillac-site` in project `gorillac-www`, `us-east1`),
+with a **Cloudflare Worker** (`gorillac-edge`) in front that routes `gorillac.net` and
+`www.gorillac.net` to the service.
+
+```
+browser ──► Cloudflare (TLS, Worker) ──► Cloud Run (nginx :8080) ──► website/
+```
+
+It moved off the Proxmox `qaserver` on 2026-09-13. The Worker replaced the Cloudflare Tunnel in
+October 2026.
 
 ## Project Structure
 ```
 .
-├── website/                 # Everything here is deployed (rsync'd to /opt/gorillac)
+├── website/                 # Everything here is public (copied into the image)
 │   ├── index.html
 │   ├── resume.html
 │   ├── portfolio.html
@@ -22,8 +30,12 @@ TLS terminates at Cloudflare; nginx on the origin serves the static files from `
 │   ├── favicon.ico / favicon-16.png / favicon-32.png / apple-touch-icon.png
 │   ├── certs/               # CompTIA certification badge images
 │   └── imgs/                # avatar.webp + avatar.png (site logo), og-image.jpg (social card)
+├── Dockerfile               # nginx image that serves website/
+├── nginx.conf               # Live server config: security headers, caching, routing
+├── edge/                    # Cloudflare Worker in front of Cloud Run, deployed by hand
+├── .github/workflows/deploy.yml
 ├── deploy/
-│   └── nginx-gorillac.conf  # Origin server block incl. security headers — NOT auto-deployed
+│   └── nginx-gorillac.conf  # Retired Proxmox config, kept for reference; nothing uses it
 ├── assets-src/              # Master art, deliberately outside website/ so it isn't served
 │   └── logo-master.png      # 1408x768 original; all icons/avatars are derived from this
 └── notes/                   # Scratch work for other repos; not part of the site
@@ -40,24 +52,32 @@ python3 -m http.server 8000
 ```
 Then navigate to `http://localhost:8000`.
 
-## Deployment
-A push to `main` triggers `.github/workflows/deploy.yml`. Per REM-003 the job runs on the isolated
-`ci-runner` CT — **not** on the production box — and reaches `qaserver` only through a forced-command
-SSH key (`ci_deploy_ed25519` → `ci-deploy.sh`), which streams a tarball of `website/` over the
-restricted `deploy-gorillac` channel. The runner has no other access to production.
+To test the real nginx config and headers, run the container instead:
+```bash
+docker build -t gorillac-site .
+docker run --rm -p 127.0.0.1:8080:8080 gorillac-site
+```
 
-Only `website/` is shipped. `deploy/`, `assets-src/`, and `notes/` stay in the repo and are never
-served — keep it that way when adding files, since anything placed under `website/` becomes public.
+## Deployment
+A push to `main` that touches `website/`, `Dockerfile`, `nginx.conf` or the workflow itself runs
+`.github/workflows/deploy.yml`. It builds the image on the GitHub runner, pushes it to Artifact
+Registry, deploys it to Cloud Run, and checks that the service URL returns 200. It can also be run by hand from the Actions tab.
+
+GitHub authenticates by Workload Identity Federation, scoped to this repository, so there is no
+service-account key to store or rotate.
+
+Only `website/` is copied into the web root. Anything placed there becomes public.
+
+The Worker is **not** deployed by the workflow. After changing `edge/`:
+
+```bash
+cd edge && npx wrangler@4 deploy
+```
 
 ### Caching gotcha
-The origin currently serves `projects.json` with `max-age=2592000` (30 days). Since the portfolio
-page renders from that file, an edit to it can stay invisible to anyone who has loaded the page
-before — the browser never re-requests it. Two mitigations are in place:
-
-- `portfolio.html` fetches with `{ cache: 'no-cache' }`, forcing a revalidation (a cheap 304 when
-  nothing changed). This works regardless of server config.
-- `deploy/nginx-gorillac.conf` sets `no-cache` on `.json`/`.xml`/`.txt` as well as `.html`, which
-  fixes it at the source — but only once that config is installed on the origin.
+`portfolio.html` renders from `projects.json`, so it fetches that file with `{ cache: 'no-cache' }`.
+The browser revalidates it on every load and gets a cheap 304 when nothing has changed. Keep that
+option, or edits can stay invisible to returning visitors.
 
 If you replace an **image** without renaming it, the edge and browser copies can still be stale.
 Either rename the file (`avatar-v2.webp`) or purge manually:
@@ -72,18 +92,15 @@ An automated purge step was tried and removed — it needed a `Zone / Cache Purg
 a repo secret, which is more credential surface than a site this size warrants. Renaming changed
 images achieves the same thing with no secret to manage.
 
-### Origin nginx config
-`deploy/nginx-gorillac.conf` is **not** applied by the deploy workflow — it is a manual step on the
-origin host:
+### Security headers
+`nginx.conf` sets HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and
+`Permissions-Policy`. It ships in the image, so changes go live with the next deploy.
 
-```bash
-sudo cp deploy/nginx-gorillac.conf /etc/nginx/conf.d/gorillac.conf
-sudo nginx -t && sudo systemctl reload nginx
-```
+- Don't use `add_header` inside a `location` block. nginx then drops all the server-level headers for
+  the files it matches. Use `expires` to set caching.
+- A script, style, font or image from a new host must be added to the CSP, or browsers will block it.
 
-It sets HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and
-`Permissions-Policy`, plus extensionless URL routing (`/resume` → `resume.html`) and cache headers.
-Verify after reload:
+Verify after a deploy:
 
 ```bash
 curl -sI https://gorillac.net/ | grep -iE 'strict-transport|content-security|x-frame|x-content-type|referrer|permissions'
