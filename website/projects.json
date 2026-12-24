@@ -49,12 +49,12 @@
       "link": ""
     },
     {
-      "title": "Jerusalem Lodge No. 100 — Member Portal & Lodge Management Platform",
-      "description": "Designed and built a full-stack member portal for a Prince Hall Masonic lodge. The platform provides role-based access for members, officers, a secretary, and a treasurer — each with a unique landing page and dashboard after login. Features include JWT-authenticated sessions, member record management, a meeting agenda creator, a trestleboard (event calendar), treasurer financial reporting, and a secretary portal for lodge administration. Deployed on a self-hosted LXC container behind a Cloudflare Tunnel with nginx serving the static Vite/React frontend and reverse-proxying API requests to the Node.js backend. CI/CD pipeline via GitHub Actions builds the frontend on a cloud runner and deploys to the server via a self-hosted runner.",
+      "title": "Jerusalem Military Lodge No. 100 — Member Portal & Lodge Management Platform",
+      "description": "Designed, built, and operate the public website and members' portal for a Prince Hall Masonic lodge. Officers get role-based tools for member records, dues, the ledger, meeting agendas, documents, events, and inquiries. Built a two-signature approval workflow so ledger entries and lodge records, including edits and removals, need sign-off from both the responsible officer and the Worshipful Master before members see them. Sessions are rechecked against the database on every request, so a role change or deactivation takes effect immediately. A Facebook integration brings Page posts, photos, and events into a review queue, and a parser pulls dates from uploaded minutes for the Secretary to confirm.",
       "role": "Sole Architect & Full-Stack Engineer",
-      "tools": ["Node.js", "Express", "MySQL", "JWT", "React", "Vite", "nginx", "Cloudflare Tunnel", "GitHub Actions", "systemd", "Proxmox LXC"],
-      "outcome": "Replaced manual paper-based lodge administration with a secure, role-aware web portal — giving officers, the secretary, and the treasurer dedicated tools while keeping member data self-hosted on private infrastructure.",
-      "link": ""
+      "tools": ["Node.js", "Express", "React", "Vite", "MySQL", "Cloud Run", "Cloud SQL", "Cloud Storage", "Secret Manager", "Workload Identity Federation", "Docker", "GitHub Actions", "Cloudflare Workers", "Meta Graph API", "JWT", "RBAC"],
+      "outcome": "Migrated from a self-hosted server to Google Cloud with keyless CI/CD. Each deployment runs the backend tests, applies database migrations before new code takes traffic, and finishes with a live health check. Private files are served through expiring signed links.",
+      "link": "https://jerusalem-military-lodge.org"
     },
     {
       "title": "Autonomous Trading Agent — ML-Driven Intraday Bot with Schwab Integration",
